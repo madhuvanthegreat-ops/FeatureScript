@@ -25,7 +25,8 @@ import(path : "onshape/std/geometry.fs") as geometry;
 // ============================================================================
 
 annotation { "Feature Type Name" : "Viper-Slide Assembly" }
-export const viperSlideFeature = defineFeature(function(context is Context, id is Id, definition is map) precondition
+export const viperSlideFeature = defineFeature(function(context is Context, id is Id, definition is map)
+precondition
 {
     annotation { "Name" : "Stage Count", "Description" : "Number of nested slide stages (2–4)" }
     definition.stageCount is number;
@@ -249,14 +250,13 @@ function createStageBody(context is Context, id is Id, stageIndex is number,
     var sketch is Id = newSketchOnPlane(context, id + "Stage_" ~ stageIndex ~ "_Sketch", sketchPlane);
     
     // Outer rectangle
-    skInner(sketch, {
+    skPolyline(sketch, {
         "points" : [
             vector(0, 0) * mm,
             vector(channelOuterWidth, 0) * mm,
             vector(channelOuterWidth, channelOuterHeight) * mm,
             vector(0, channelOuterHeight) * mm
-        ],
-        "operation" : SketchObject.CONSTRUCTION
+        ]
     });
     
     // Inner void rectangle (for hollowing)
@@ -264,23 +264,19 @@ function createStageBody(context is Context, id is Id, stageIndex is number,
     var innerRight is number = channelOuterWidth - channelWallThickness;
     var innerTop is number = channelOuterHeight - channelWallThickness;
     
-    skInner(sketch, {
+    skPolyline(sketch, {
         "points" : [
             vector(innerLeft, channelWallThickness) * mm,
             vector(innerRight, channelWallThickness) * mm,
             vector(innerRight, innerTop) * mm,
             vector(innerLeft, innerTop) * mm
-        ],
-        "operation" : SketchObject.CONSTRUCTION
+        ]
     });
     
     // Create full closed profile for extrusion
     var outerProfile is array = makeRectangleProfile(0, 0, channelOuterWidth, channelOuterHeight);
     var innerProfile is array = makeRectangleProfile(innerLeft, channelWallThickness, 
                                                       innerRight, innerTop);
-    
-    sketchToDimensions(context, sketch, outerProfile);
-    sketchToDimensions(context, sketch, innerProfile);
     
     // Extrude the solid stage
     opExtrude(context, id + "Stage_" ~ stageIndex ~ "_Extrude", {
@@ -336,18 +332,18 @@ function createHolePattern(context is Context, id is Id, stageIndex is number,
             break;
         
         // Center hole
-        skInner(holeSketch, {
+        skCircle(holeSketch, {
             "center" : vector(xPos, height / 2) * mm,
             "radius" : holeRadius * mm
         });
         
         // Edge holes (for tie-down or structural mounting)
-        skInner(holeSketch, {
+        skCircle(holeSketch, {
             "center" : vector(xPos, wallThickness + 2) * mm,
             "radius" : holeRadius * mm
         });
         
-        skInner(holeSketch, {
+        skCircle(holeSketch, {
             "center" : vector(xPos, height - wallThickness - 2) * mm,
             "radius" : holeRadius * mm
         });
@@ -383,14 +379,13 @@ function createBaseMount(context is Context, id is Id, slideSpecs is map)
                                             plane(vector(0, 0, 0) * mm, normal(0, 0, 1)));
     
     // Simplified U-profile
-    skInner(mountSketch, {
+    skPolyline(mountSketch, {
         "points" : [
             vector(0, 0) * mm,
             vector(mountLength, 0) * mm,
             vector(mountLength, mountChannelHeight) * mm,
             vector(0, mountChannelHeight) * mm
-        ],
-        "operation" : SketchObject.CONSTRUCTION
+        ]
     });
     
     opExtrude(context, id + "BaseMount_Extrude", {
@@ -409,7 +404,7 @@ function createBaseMount(context is Context, id is Id, slideSpecs is map)
     for (var i is number = 1; i < mountLength / gridSpacing; i += 1)
     {
         var xPos is number = i * gridSpacing;
-        skInner(mountHoleSketch, {
+        skCircle(mountHoleSketch, {
             "center" : vector(xPos, mountChannelHeight / 2) * mm,
             "radius" : holeRadius * mm
         });
@@ -457,7 +452,7 @@ function createDriveSystem(context is Context, id is Id, slideSpecs is map,
     
     var pulleyRadius is number = (pulleyTeeth * pitchSpacing) / (2 * PI());
     
-    skInner(pulleySketch, {
+    skCircle(pulleySketch, {
         "center" : vector(0, 0) * mm,
         "radius" : pulleyRadius * mm
     });
@@ -475,7 +470,7 @@ function createDriveSystem(context is Context, id is Id, slideSpecs is map,
     var shaftSketch is Id = newSketchOnPlane(context, id + "Shaft_Sketch",
                                             plane(vector(0, 0, 0) * mm, normal(0, 0, 1)));
     
-    skInner(shaftSketch, {
+    skCircle(shaftSketch, {
         "center" : vector(0, 0) * mm,
         "radius" : (rexShaftDiameter / 2) * mm
     });
@@ -500,7 +495,7 @@ function createDriveSystem(context is Context, id is Id, slideSpecs is map,
                                            plane(vector(0, 0, 0) * mm, normal(0, 0, 1)));
     
     // Rectangular belt profile
-    skInner(beltSketch, {
+    skPolyline(beltSketch, {
         "points" : [
             vector(0, 0) * mm,
             vector(beltWidth, 0) * mm,
@@ -540,15 +535,10 @@ function makeRectangleProfile(x1 is number, y1 is number,
     ];
 }
 
-function sketchToDimensions(context is Context, sketch is Id, points is array)
-{
-    // Helper to add constrained rectangle to sketch (simplified)
-    // In full implementation, would use skConstrainDistance, etc.
-}
-
 function newSketchOnPlane(context is Context, id is Id, plane is Plane) returns Id
 {
     // Placeholder: actual implementation would use Onshape's sketch API
+    // In Onshape, this would be: opNewSketchOnPlane(context, id, plane);
     return id;
 }
 
@@ -559,11 +549,9 @@ function newSketchOnPlane(context is Context, id is Id, plane is Plane) returns 
 /*
  * Current limitations (placeholder implementations):
  * 
- * 1. skInner() is called with point arrays, but the actual Onshape API uses
- *    different sketch entity constructors. Replace with:
- *       skPolyline(sketch, ...)
- *       skCircle(sketch, ...)
- *       skConstrainRectangle(...), etc.
+ * 1. FIXED: Replaced skInner() with proper Onshape API calls:
+ *    - skPolyline() for rectangles
+ *    - skCircle() for holes
  * 
  * 2. Sketch plane construction is simplified. Real implementation should use:
  *       opNewSketchOnPlane(context, id, plane)
