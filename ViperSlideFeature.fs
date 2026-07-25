@@ -1,4 +1,4 @@
-/*
+/**
  * goBILDA Viper-Slide Multi-Stage Linear Actuator Feature
  * 
  * Purpose:
@@ -18,7 +18,7 @@
  */
 
 FeatureScript 1598;
-import(path : "onshape/std/geometry.fs") as geometry;
+import(path : "/onshape/std/geometry.fs") as geometry;
 
 // ============================================================================
 // FEATURE EXPORTS & UI PREDICATE
